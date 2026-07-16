@@ -111,3 +111,11 @@ gh release create v1.1.0 --generate-notes
 
 `.github/workflows/release.yml` (on a published release) builds `dist/`, attaches it to the release tag, and moves the major tag (`v1`) to it. It runs inside this repo with the built-in `GITHUB_TOKEN`.
 
+## Docs & tooling for contributors
+
+Working on the Action itself (not just using it)? This repo is self-contained — start with
+[`CLAUDE.md`](CLAUDE.md) for orientation and the module map, then [`docs/`](docs/README.md) for the
+architecture, the JUnit-dialect matrix, resilience/testing/release principles, and the ingestion-contract
+mirror. Claude Code agents + commands (`/add-example`, `/verify`, `/contract-check`, `/release`) live in
+[`.claude/`](.claude).
+
