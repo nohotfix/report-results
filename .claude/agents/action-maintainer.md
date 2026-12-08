@@ -26,7 +26,7 @@ it):
   `ConfigError`), `submit.ts` (`submitFile`, retry/backoff, `Disposition` type), `disposition.ts`
   (`aggregate`/`renderSummary`/`publishDisposition`), `idempotency.ts` (content-addressed key),
   `errors.ts` (operational-error taxonomy), `constants.ts` (defaults + retry bounds).
-- **Idempotency**: default key is `sha256(commit \0 environment \0 fileBytes)` — shards union, retries
+- **Idempotency**: default key is `sha256((commit ?? '') \0 environment \0 fileBytes)` — shards union, retries
   dedupe, changed results last-write-wins. Never a run-id key (collides across matrix legs).
 - **Resilience**: honest dispositions (unknown `ci_key`, empty, partial) never fail; operational errors
   (`auth`/`malformed`/`rate_limited`/`server`/`network`/`no_file`) warn by default, fail under

@@ -9,6 +9,7 @@ vi.mock("node:timers/promises", () => ({ setTimeout: () => Promise.resolve() }))
 const args: SubmitArgs = {
   apiUrl: "https://api.test",
   commit: "abc1234",
+  component: undefined,
   environment: "production",
   token: "nhfci_secret",
   idempotencyKey: "nhf-key",
@@ -76,5 +77,20 @@ describe("submitFile", () => {
     const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
     expect(url).not.toContain("nhfci_secret");
     expect((init.headers as Record<string, string>)["authorization"]).toBe("Bearer nhfci_secret");
+  });
+
+  it("omits absent commit and component query parameters, and sends them when present", async () => {
+    const ok = () => jsonResponse(200, { commit: null, component: null, environment: "production", accepted: 0, ignored: [], appliedToLibrary: 0, appliedToOpenRuns: 0 });
+    const fetchImpl = vi.fn().mockImplementation(async () => ok());
+    await submitFile({ ...args, commit: undefined, component: undefined }, fetchImpl as unknown as typeof fetch);
+    const bare = new URL((fetchImpl.mock.calls[0] as [string])[0]);
+    expect(bare.searchParams.get("environment")).toBe("production");
+    expect(bare.searchParams.has("commit")).toBe(false);
+    expect(bare.searchParams.has("component")).toBe(false);
+
+    await submitFile({ ...args, commit: "abc1234", component: "quote-api" }, fetchImpl as unknown as typeof fetch);
+    const full = new URL((fetchImpl.mock.calls[1] as [string])[0]);
+    expect(full.searchParams.get("commit")).toBe("abc1234");
+    expect(full.searchParams.get("component")).toBe("quote-api");
   });
 });

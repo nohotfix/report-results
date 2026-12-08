@@ -1,4 +1,4 @@
-# Conventions — annotation, status mapping, commit & environment
+# Conventions — annotation, status mapping, environment, commit & component
 
 Three producer-side conventions that every on-ramp (this Action + the first-party reporters) must honor
 identically, so a result means the same thing wherever it came from.
@@ -39,16 +39,34 @@ runner's honest JUnit** (don't drop failures, don't rewrite names). The example 
 ([`junit-dialects.md`](junit-dialects.md)) each configure the runner's stock JUnit reporter precisely so
 the honest output flows through unmodified.
 
-## Commit & environment resolution
+## Environment, commit & component resolution
 
-These two form the match key ([`ingestion-contract.md`](ingestion-contract.md)), so their resolution is
-deliberate — see `resolveConfig()` in `src/inputs.ts`.
+A result feeds an in-progress run by `ci_key` + environment + time (received after the run started);
+see [`ingestion-contract.md`](ingestion-contract.md). Only `environment` is part of that match; `commit`
+and `component` are attribution. Resolution lives in `resolveConfig()` in `src/inputs.ts`.
 
-- **`commit` — auto-detected, overridable.** Defaults to `GITHUB_SHA`. On `pull_request` builds
-  `GITHUB_SHA` is the ephemeral *merge* commit, so pass the PR head explicitly:
-  `commit: ${{ github.event.pull_request.head.sha }}`. If no commit can be determined, that's a
-  `ConfigError` (the Action can't bind a result to nothing).
+- **`commit` — auto-detected, overridable, optional.** Defaults to `GITHUB_SHA`. On `pull_request` builds
+  `GITHUB_SHA` is the ephemeral *merge* commit, so pass the PR head explicitly to attribute the results to
+  it: `commit: ${{ github.event.pull_request.head.sha }}`. If no commit can be determined the results are
+  still reported, without one — the query parameter is omitted and the idempotency key uses an empty
+  commit segment. Never invent a commit.
+- **`component` — optional.** The key of the component these tests belong to (`^[A-Za-z0-9_.-]{1,100}$`;
+  an invalid key is a `ConfigError`). It is attribution and never creates a component.
 - **`environment` — never defaulted.** It is required and must **exactly** match the run's environment.
   Defaulting it would risk a result silently satisfying the wrong environment's gate, so the Action
   refuses to guess: no `environment` input ⇒ `ConfigError`. Standardize on one spelling (e.g. always
   `production`) so CI and runs never drift.
+
+## Deployment action inputs
+
+`resolveDeploymentConfig()` in `src/deployment.ts`:
+
+- **`environment`, `component` — required, never defaulted.** The component key is validated client-side
+  against the same pattern as the server.
+- **`version` — defaults to `GITHUB_SHA`.** Pass the tag or build number you actually deployed when you have
+  one. No version at all is a `ConfigError`.
+- **`commit` — defaults to `GITHUB_SHA`**, omitted when none resolves.
+- **`url` — defaults to the workflow run** (`$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID`),
+  omitted when those variables are missing.
+- **Never present a deployment as verified.** It is a claim attributed to the CI token; summaries and docs
+  say so.

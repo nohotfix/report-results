@@ -27,7 +27,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: npm run build # produces dist/index.js
+      - run: npm run build # produces dist/index.js (results) and dist/deployment/index.js (deployment)
 
       - name: Attach dist to the release tag and move the major tag
         env:

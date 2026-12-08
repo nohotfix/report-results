@@ -18,8 +18,8 @@ fixture-vs-schema. Diff these:
 
 | Action side (this repo) | Canonical side (056) |
 |---|---|
-| `Disposition` + `IgnoredResult` in `src/submit.ts` | `IngestionDispositionSchema` (`commit`, `environment`, `accepted`, `ignored[{ciKey,reason}]`, `appliedToLibrary`, `appliedToOpenRuns`) |
-| The request `submitFile()` builds — POST `/api/ci/results?commit=&environment=`, `Bearer`, `Content-Type: application/xml`, `Idempotency-Key`, **raw XML** body | The 056 ingest endpoint's raw-XML accept path |
+| `Disposition` + `IgnoredResult` in `src/submit.ts` | `IngestionDispositionSchema` (`commit` (nullable), `component` (nullable), `environment`, `accepted`, `ignored[{ciKey,reason}]`, `appliedToLibrary`, `appliedToOpenRuns`) |
+| The request `submitFile()` builds — POST `/api/ci/results?environment=[&commit=][&component=]`, `Bearer`, `Content-Type: application/xml`, `Idempotency-Key`, **raw XML** body | The 056 ingest endpoint's raw-XML accept path |
 | `kindForStatus()` in `src/errors.ts` (401/403→auth, 429→rate_limited, 400→malformed, ≥500→server) | The status codes 056 returns |
 | Ignored **reasons** the summary renders (free string) | `IngestIgnoredReasonSchema` (`unknown_ci_key`, `archived_test`) |
 

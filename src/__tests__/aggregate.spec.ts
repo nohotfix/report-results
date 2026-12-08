@@ -65,6 +65,14 @@ describe("deriveIdempotencyKey (content-addressed — finding I1)", () => {
     expect(k1).not.toBe(k3);
   });
 
+  it("uses an empty commit segment when no commit resolves, so retries keep the same key", () => {
+    const k1 = deriveIdempotencyKey({ commit: undefined, environment: "p", fileBytes: bytesA, fileIndex: 0, override: undefined });
+    const k2 = deriveIdempotencyKey({ commit: undefined, environment: "p", fileBytes: bytesA, fileIndex: 0, override: undefined });
+    const empty = deriveIdempotencyKey({ commit: "", environment: "p", fileBytes: bytesA, fileIndex: 0, override: undefined });
+    expect(k1).toBe(k2);
+    expect(k1).toBe(empty);
+  });
+
   it("suffixes the per-file index when an explicit override is provided", () => {
     expect(deriveIdempotencyKey({ commit: "c", environment: "p", fileBytes: bytesA, fileIndex: 2, override: "my-key" })).toBe("my-key-2");
   });

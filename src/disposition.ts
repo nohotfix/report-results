@@ -29,12 +29,29 @@ export function aggregate(results: SubmitResult[]): AggregatedDisposition {
   return agg;
 }
 
+/** What the step summary and outputs describe. Commit and component are optional attribution. */
+export interface SummaryContext {
+  commit: string | undefined;
+  component: string | undefined;
+  environment: string;
+}
+
+/** "Commit … · component … · environment …", omitting whatever is absent. */
+export function describeContext(ctx: SummaryContext): string {
+  const parts: string[] = [];
+  if (ctx.commit) parts.push(`commit \`${ctx.commit}\``);
+  if (ctx.component) parts.push(`component \`${ctx.component}\``);
+  parts.push(`environment \`${ctx.environment}\``);
+  const text = parts.join(" · ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** Render the GitHub step-summary markdown. Pure (returns the string) so it is unit-testable. */
-export function renderSummary(agg: AggregatedDisposition, ctx: { commit: string; environment: string }): string {
+export function renderSummary(agg: AggregatedDisposition, ctx: SummaryContext): string {
   const lines: string[] = [];
   lines.push("## NoHotfix — reported CI results");
   lines.push("");
-  lines.push(`Commit \`${ctx.commit}\` · environment \`${ctx.environment}\``);
+  lines.push(describeContext(ctx));
   lines.push("");
   lines.push(`- **Accepted:** ${agg.accepted}`);
   lines.push(`- **Applied to library:** ${agg.appliedToLibrary}`);
@@ -54,7 +71,7 @@ export function renderSummary(agg: AggregatedDisposition, ctx: { commit: string;
 
   if (agg.accepted === 0 && agg.errors.length === 0) {
     lines.push("");
-    lines.push("> No results matched a known test for this commit + environment. Nothing was applied (this is not a failure).");
+    lines.push("> No results matched a known test. Nothing was applied (this is not a failure).");
   }
 
   if (agg.errors.length > 0) {
@@ -69,7 +86,7 @@ export function renderSummary(agg: AggregatedDisposition, ctx: { commit: string;
 }
 
 /** Write the step summary (best-effort) and set the Action outputs. */
-export async function publishDisposition(agg: AggregatedDisposition, ctx: { commit: string; environment: string }): Promise<void> {
+export async function publishDisposition(agg: AggregatedDisposition, ctx: SummaryContext): Promise<void> {
   const md = renderSummary(agg, ctx);
   core.info(md);
   try {
@@ -84,7 +101,8 @@ export async function publishDisposition(agg: AggregatedDisposition, ctx: { comm
   core.setOutput(
     "disposition-json",
     JSON.stringify({
-      commit: ctx.commit,
+      commit: ctx.commit ?? null,
+      component: ctx.component ?? null,
       environment: ctx.environment,
       accepted: agg.accepted,
       ignored: agg.ignored,

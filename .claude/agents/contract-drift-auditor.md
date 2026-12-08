@@ -22,7 +22,7 @@ canonical schemas:
 | Action side (this repo) | Canonical side (056) |
 |---|---|
 | `Disposition` + `IgnoredResult` types in `src/submit.ts` | `IngestionDispositionSchema` (`accepted`/`ignored`/`appliedToLibrary`/`appliedToOpenRuns` + `{ ciKey, reason }`) in `packages/shared/src/schemas/integrations.ts` |
-| The request `submitFile()` builds (POST `/api/ci/results?commit=&environment=`, `Bearer` auth, `Content-Type: application/xml`, `Idempotency-Key`, raw XML body) | The 056 ingest endpoint's accepted request (note: this Action uses the **raw-XML** form; the JSON `IngestResultsRequest` is the reporters' form) |
+| The request `submitFile()` builds (POST `/api/ci/results?environment=[&commit=][&component=]`, `Bearer` auth, `Content-Type: application/xml`, `Idempotency-Key`, raw XML body) | The 056 ingest endpoint's accepted request (note: this Action uses the **raw-XML** form; the JSON `IngestResultsRequest` is the reporters' form) |
 | `kindForStatus()` in `src/errors.ts` (401/403→auth, 429→rate_limited, 400→malformed, 5xx→server) | The status codes 056 actually returns |
 | The ignored **reasons** the Action displays (free string) | `IngestIgnoredReasonSchema` (`unknown_ci_key`, `archived_test`) |
 
