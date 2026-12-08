@@ -4,6 +4,7 @@ import * as core from "@actions/core";
 import * as glob from "@actions/glob";
 
 import { aggregate, publishDisposition } from "./disposition.js";
+import { gate as gateWith } from "./gate.js";
 import { ConfigError, resolveConfig } from "./inputs.js";
 import { deriveIdempotencyKey } from "./idempotency.js";
 import { submitFile, type SubmitResult } from "./submit.js";
@@ -33,11 +34,13 @@ export async function run(): Promise<void> {
         fileIndex: index,
         override: cfg.idempotencyKeyOverride,
       });
-      results.push(await submitFile({ apiUrl: cfg.apiUrl, commit: cfg.commit, environment: cfg.environment, token: cfg.token, idempotencyKey, fileBytes, file }));
+      results.push(
+        await submitFile({ apiUrl: cfg.apiUrl, commit: cfg.commit, component: cfg.component, environment: cfg.environment, token: cfg.token, idempotencyKey, fileBytes, file }),
+      );
     }
 
     const agg = aggregate(results);
-    await publishDisposition(agg, { commit: cfg.commit, environment: cfg.environment });
+    await publishDisposition(agg, { commit: cfg.commit, component: cfg.component, environment: cfg.environment });
 
     // Honest dispositions (unknown ci_key, empty, partial) NEVER fail the step. Only operational
     // errors do, and only when fail-on-error is set.
@@ -55,10 +58,9 @@ export async function run(): Promise<void> {
   }
 }
 
-/** Warn by default; fail the step only when fail-on-error is enabled. */
+/** Warn by default; fail the step only when fail-on-error is enabled (shared gate, see gate.ts). */
 function gate(failOnError: boolean, message: string): void {
-  if (failOnError) core.setFailed(`NoHotfix report-results: ${message}`);
-  else core.warning(`NoHotfix report-results: ${message} (not failing the job; set fail-on-error: true to change this)`);
+  gateWith(failOnError, "NoHotfix report-results", message);
 }
 
 void run();

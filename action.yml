@@ -12,10 +12,13 @@ inputs:
     description: "Path or glob to the JUnit XML report(s) to report."
     required: true
   environment:
-    description: "Environment label (part of the exact-match key, e.g. 'production'). Required."
+    description: "The environment the results are for (e.g. 'production'). Results match an open run by ci_key, environment and time. Required."
     required: true
   commit:
-    description: "Release-candidate commit SHA. Defaults to GITHUB_SHA. For PR builds pass github.event.pull_request.head.sha."
+    description: "Commit the results were produced from. Defaults to GITHUB_SHA. Optional attribution: results without a commit are still accepted. For PR builds pass github.event.pull_request.head.sha."
+    required: false
+  component:
+    description: "Optional. The component these tests belong to (its key, e.g. 'quote-api'). Recorded as attribution; it never creates a component."
     required: false
   api-url:
     description: "NoHotfix ingest base URL. Defaults to the NoHotfix production host."

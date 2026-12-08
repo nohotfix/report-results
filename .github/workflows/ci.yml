@@ -21,7 +21,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
-      - run: npm run build # verify the ncc bundle compiles (dist is built on release, not committed)
+      - run: npm run build # verify both ncc bundles compile (dist is built on release, not committed)
 
       # Self-test: an unreachable API is an operational error; with the default (fail-on-error: false)
       # the step MUST stay green — the core guarantee that the Action never reddens a build for a
@@ -35,4 +35,11 @@ jobs:
           junit: /tmp/results.xml
           environment: ci
           commit: ${{ github.sha }}
+          api-url: http://127.0.0.1:9
+      - name: Deployment action stays green on an unreachable API
+        uses: ./deployment
+        with:
+          token: dummy-token
+          environment: ci
+          component: self-test
           api-url: http://127.0.0.1:9

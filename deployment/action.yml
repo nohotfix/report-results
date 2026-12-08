@@ -1,0 +1,50 @@
+name: "NoHotfix — Report deployment"
+description: "Report that a component was deployed to an environment. A deployment is a claim attributed to your CI token; NoHotfix records it and does not verify what is deployed."
+author: "NoHotfix"
+branding:
+  icon: upload-cloud
+  color: orange
+inputs:
+  token:
+    description: "NoHotfix CI ingest token. Store it as a GitHub secret."
+    required: true
+  environment:
+    description: "The environment you deployed to (e.g. 'staging'). Matched to an environment your organisation manages, ignoring case. Required."
+    required: true
+  component:
+    description: "The key of the component you deployed (e.g. 'quote-api'): letters, digits, '.', '_' or '-', 1–100 characters. Required."
+    required: true
+  version:
+    description: "The version deployed (a tag, a build number or a commit). Defaults to GITHUB_SHA."
+    required: false
+  commit:
+    description: "The commit the deployed version was built from. Defaults to GITHUB_SHA."
+    required: false
+  url:
+    description: "A link to the deployment (http/https). Defaults to this workflow run's URL."
+    required: false
+  api-url:
+    description: "NoHotfix API base URL. Defaults to the NoHotfix production host."
+    required: false
+  fail-on-error:
+    description: "Fail the step on operational errors (auth/network/malformed). An ignored outcome (unknown environment, retired component, component limit) never fails the step. Default false."
+    required: false
+    default: "false"
+  dry-run:
+    description: "Check the token and the environment with a ping and print the would-be report; send nothing. Default false."
+    required: false
+    default: "false"
+outputs:
+  outcome:
+    description: "recorded, unchanged or ignored."
+  kind:
+    description: "For a recorded outcome: first_record or change."
+  previous-version:
+    description: "For a recorded change: the version the component was at before. Empty otherwise."
+  reason:
+    description: "For an ignored outcome: unknown_environment, retired_component or component_limit."
+  disposition-json:
+    description: "The full response as JSON."
+runs:
+  using: node20
+  main: ../dist/deployment/index.js

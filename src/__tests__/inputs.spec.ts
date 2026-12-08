@@ -29,8 +29,22 @@ describe("resolveConfig", () => {
     expect(() => resolveConfig(inputsFrom({ token: "t", environment: "p" }), { GITHUB_SHA: "x" }, () => {})).toThrow(/junit/);
   });
 
-  it("throws when the commit cannot be determined", () => {
-    expect(() => resolveConfig(inputsFrom(base), {}, () => {})).toThrow(/commit/);
+  it("does not throw when no commit resolves — the commit is optional attribution", () => {
+    const cfg = resolveConfig(inputsFrom(base), {}, () => {});
+    expect(cfg.commit).toBeUndefined();
+  });
+
+  it("treats a blank commit input with no GITHUB_SHA as no commit", () => {
+    expect(resolveConfig(inputsFrom({ ...base, commit: "   " }), {}, () => {}).commit).toBeUndefined();
+  });
+
+  it("accepts an optional component and leaves it undefined when absent", () => {
+    expect(resolveConfig(inputsFrom(base), { GITHUB_SHA: "x" }, () => {}).component).toBeUndefined();
+    expect(resolveConfig(inputsFrom({ ...base, component: "quote-api" }), { GITHUB_SHA: "x" }, () => {}).component).toBe("quote-api");
+  });
+
+  it("rejects a component that is not a valid component key", () => {
+    expect(() => resolveConfig(inputsFrom({ ...base, component: "quote api" }), { GITHUB_SHA: "x" }, () => {})).toThrow(ConfigError);
   });
 
   it("rejects an unsupported auth mode (only token in v1)", () => {
